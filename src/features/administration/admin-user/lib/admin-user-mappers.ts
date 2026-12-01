@@ -1,4 +1,4 @@
-import { toCompanyRef, toTalkGrant } from '@/features/permissions'
+import { toCompanyRef } from '@/features/permissions'
 import type { EmployeePickerEntry } from '@/features/hr/employee'
 import type {
   AdminUserFormValues,
@@ -7,7 +7,6 @@ import type {
   AdminUserStatus,
   AdminUserUpdatePayload,
   AssignableRoleResponse,
-  TalkAccessPayload,
 } from '../schemas'
 import type { AdminUser, AssignableRole } from '../types'
 
@@ -20,8 +19,8 @@ function toStatus(status: string): AdminUserStatus {
  * One user, snake_case → camelCase. The audit block only comes back on the
  * list, so it defaults the house way and a detail read simply has none.
  *
- * The reach goes the other way: a LIST row carries `access_level` and
- * `talk_enabled` alone, so `companies` and `talkAccess` land empty there. Under
+ * The reach goes the other way: a LIST row carries `access_level` alone, so
+ * `companies` lands empty there. Under
  * `GLOBAL` an empty `companies` means every company anyway — never read it as
  * "none" without checking `accessLevel` first.
  */
@@ -41,8 +40,6 @@ export function toAdminUser(response: AdminUserResponse): AdminUser {
     status: toStatus(response.status),
     accessLevel: response.access_level,
     companies: response.company_ids.map(toCompanyRef),
-    talkEnabled: response.talk_enabled,
-    talkAccess: response.talk_access.map(toTalkGrant),
     sessionRevoked: response.session_revoked ?? undefined,
     createdBy: response.created_by_name ?? '',
     createdAt: response.created_at ?? '',
@@ -82,8 +79,7 @@ export function toAssignableRole(response: AssignableRoleResponse): AssignableRo
 /**
  * The reach half of the body, shared by create and update.
  *
- * The two switches decide what travels: under `GLOBAL` the companies are stored
- * empty whatever the form last held, and with Talk off so are the grants — so
+ * Under `GLOBAL` the companies are stored empty whatever the form last held, so
  * they're cleared here rather than sent to be normalised away. What's posted is
  * then exactly what comes back.
  */
@@ -91,15 +87,6 @@ function reachPayload(values: AdminUserFormValues) {
   return {
     access_level: values.accessLevel,
     company_ids: values.accessLevel === 'GLOBAL' ? [] : [...new Set(values.companyIds)],
-    talk_enabled: values.talkEnabled,
-    // One entry per company, its departments nested — an empty list is "the
-    // whole company", which is what a grant with nothing narrowed means.
-    talk_access: values.talkEnabled
-      ? values.talkAccess.map<TalkAccessPayload>((grant) => ({
-          company_id: Number(grant.companyId),
-          department_ids: [...new Set(grant.departmentIds.map(Number))],
-        }))
-      : [],
   }
 }
 
@@ -137,9 +124,8 @@ export function adminUserToPayload(values: AdminUserFormValues): AdminUserPayloa
  *   holds none) and the caller editing their OWN row, which the API rejects
  *   outright — see `useAdminUserForm`, where the field is locked for that case.
  *
- * The four reach keys always travel TOGETHER, because any one of them
- * re-validates all four server-side — sending a lone `talk_enabled` would have
- * the stored `access_level` and `company_ids` re-checked against it.
+ * The two reach keys always travel TOGETHER, because either one re-validates
+ * both server-side.
  */
 export function adminUserToUpdatePayload(
   values: AdminUserFormValues,
@@ -175,11 +161,6 @@ export function adminUserToFormValues(user: AdminUser): AdminUserFormValues {
     status: user.status,
     accessLevel: user.accessLevel,
     companyIds: user.companies.map((company) => company.id),
-    talkEnabled: user.talkEnabled,
-    talkAccess: user.talkAccess.map((grant) => ({
-      companyId: String(grant.companyId),
-      departmentIds: grant.departments.map((department) => String(department.id)),
-    })),
   }
 }
 

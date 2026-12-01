@@ -133,6 +133,10 @@ export interface Employee extends AuditFields {
   isStampAgreement: boolean
   /** The employee app makes them punch inside the site's geo-fence. */
   isGeoFenceEnabled: boolean
+  /** Whether this employee may use Talk. */
+  isTalkEnabled: boolean
+  /** Their Talk login email — `null` when they have no Talk login yet. */
+  talkEmail: string | null
 
   completedSteps: EmployeeCompletedSteps
   /** The service in the company is closed (relieved / transferred away) — the list's "Exited" badge. */

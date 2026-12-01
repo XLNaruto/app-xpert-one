@@ -1,5 +1,5 @@
 import type { AuditFields } from '@/types/audit'
-import type { AccessLevel, CompanyRef, TalkGrant } from '@/features/permissions'
+import type { AccessLevel, CompanyRef } from '@/features/permissions'
 import type { AdminUserStatus } from '../schemas'
 
 /**
@@ -12,8 +12,8 @@ import type { AdminUserStatus } from '../schemas'
  * **What the user may DO comes from the role** — `roleId` is the only handle on
  * the permission codes, read and edited at `GET /user/roles/{roleId}`.
  * **How far they REACH is theirs**: `accessLevel` / `companies` are the
- * companies they can act in and `talkEnabled` / `talkAccess` where they may
- * chat, all edited on this screen. Two people on one role can differ in both.
+ * companies they can act in, edited on this screen. Two people on one role can
+ * differ in it.
  */
 export interface AdminUser extends AuditFields {
   id: number
@@ -46,17 +46,10 @@ export interface AdminUser extends AuditFields {
   accessLevel: AccessLevel
   /**
    * The companies named on a `COMPANY`-level reach, resolved to names by the
-   * API. **Only the detail read carries them** — a list row answers the two
-   * scalars alone, so this is empty there whatever the reach actually is.
+   * API. **Only the detail read carries them** — a list row answers the
+   * scalar alone, so this is empty there whatever the reach actually is.
    */
   companies: CompanyRef[]
-  /** Whether this person may use Talk at all. */
-  talkEnabled: boolean
-  /**
-   * Where they may talk: one entry per company, its departments nested. An
-   * entry with NO departments is the whole company. Detail read only, as above.
-   */
-  talkAccess: TalkGrant[]
   /**
    * PATCH only — true when the edit ended a live session (a role change or a
    * password reset does; a rename doesn't). Undefined on every other read.

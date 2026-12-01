@@ -28,6 +28,7 @@ import {
   EmployeeGeoFenceCell,
   EmployeeIdentityCell,
   EmployeeRowActions,
+  EmployeeTalkCell,
 } from '../components/employee-cells'
 import type { Employee } from '../types'
 
@@ -202,6 +203,15 @@ export function EmployeeListPage() {
             } satisfies ColumnDef<Employee>,
           ]
         : []),
+      // Whether this employee may use Talk. Read-only here — it's switched in
+      // step 1, where a first Talk login also needs an email and password.
+      {
+        id: 'talk',
+        header: 'Talk',
+        enableSorting: false,
+        meta: { className: 'w-px whitespace-nowrap' },
+        cell: ({ row }) => <EmployeeTalkCell employee={row.original} />,
+      },
       {
         id: 'mobile',
         accessorKey: 'mobileNumber1',

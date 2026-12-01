@@ -178,3 +178,15 @@ export function EmployeeGeoFenceCell({
     </div>
   )
 }
+
+/**
+ * The row's "Talk" status — read-only. Talk is switched in step 1 of the
+ * employee record, where a first login also needs an email and password.
+ */
+export function EmployeeTalkCell({ employee }: { employee: Employee }) {
+  return employee.isTalkEnabled ? (
+    <Badge variant="success">Enabled</Badge>
+  ) : (
+    <Badge variant="secondary">Disabled</Badge>
+  )
+}

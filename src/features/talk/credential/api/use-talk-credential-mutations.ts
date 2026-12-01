@@ -7,6 +7,12 @@ import {
   updateTalkCredential,
 } from './talk-credential-api'
 
+/**
+ * Each mutation also refreshes the employee scope: a credential set `inactive`
+ * turns the employee's Talk switch off, and the employee read carries
+ * `is_talk_enabled` / `talk_email`.
+ */
+
 /** POST /user/talk-credentials — issue a login, then refresh the list. */
 export function useCreateTalkCredential() {
   const queryClient = useQueryClient()
@@ -14,6 +20,7 @@ export function useCreateTalkCredential() {
     mutationFn: (values: TalkCredentialFormValues) => createTalkCredential(values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.talkCredential.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.employee.all })
     },
   })
 }
@@ -25,6 +32,7 @@ export function useUpdateTalkCredential(id: number) {
     mutationFn: (values: TalkCredentialFormValues) => updateTalkCredential(id, values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.talkCredential.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.employee.all })
     },
   })
 }
@@ -36,6 +44,7 @@ export function useDeleteTalkCredential() {
     mutationFn: (id: number) => deleteTalkCredential(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.talkCredential.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.employee.all })
     },
   })
 }

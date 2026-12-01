@@ -270,7 +270,7 @@ export function TalkCredentialCreatePage({ data }: TalkCredentialCreatePageProps
               {form.isEdit && (
                 <Field
                   label="Status"
-                  hint="Inactive Suspends the Login Without Deleting It — The Address Stays Taken and the History Intact."
+                  hint="Inactive Suspends the Login Without Deleting It — The Address Stays Taken and the History Intact — and Turns the Employee's Talk Switch Off. To Re-activate, Turn Talk On in the Employee's Basic Details."
                 >
                   <Combobox
                     value={form.status}
@@ -284,7 +284,11 @@ export function TalkCredentialCreatePage({ data }: TalkCredentialCreatePageProps
               <FormSection
                 icon={SlidersHorizontal}
                 title="Reach"
-                description="Who This Person Can Talk To. Whole Companies and Individual Departments Are Two Independent Lists — A Department Can Be Granted Without Its Company."
+                description={
+                  form.isEdit
+                    ? 'Who This Person Can Talk To. Whole Companies and Individual Departments Are Two Independent Lists — A Department Can Be Granted Without Its Company.'
+                    : "Who This Person Can Talk To. Whole Companies and Individual Departments Are Two Independent Lists. Leave Both Empty to Grant the Employee's Own Company."
+                }
               />
 
               <TalkCredentialReachFields form={form} />

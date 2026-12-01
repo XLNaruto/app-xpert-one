@@ -18,7 +18,9 @@ import {
  * Both invalidate `employee.all` rather than just the list: `completed_steps`
  * rides on the employee record, so a step-1 save changes what the wizard's
  * progress ring and tab locks read — and the detail entry has to be refetched for
- * that, not only the page of rows behind it.
+ * that, not only the page of rows behind it. The Talk credentials are refreshed
+ * too: step 1's Talk switch creates, suspends and restores the employee's Talk
+ * login in the same save.
  */
 
 /** POST /user/employees — the person plus their opening posting. */
@@ -28,6 +30,7 @@ export function useCreateEmployee() {
     mutationFn: (values: EmployeeBasicFormValues) => createEmployee(values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.employee.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.talkCredential.all })
     },
   })
 }
@@ -43,6 +46,7 @@ export function useUpdateEmployee(id: number) {
     mutationFn: (values: EmployeeBasicFormValues) => updateEmployee(id, values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.employee.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.talkCredential.all })
     },
   })
 }

@@ -165,10 +165,28 @@ const employeeBasicFields = z.object({
     /** Punch only inside the site's geo-fence — off by default. */
     isGeoFenceEnabled: z.boolean(),
 
+    /**
+     * Talk. The switch is the gate; the email and password are the employee's
+     * Talk login, created by the API in the same save. Both are only checked
+     * while the switch is on — off, they are hidden and never sent.
+     */
+    isTalkEnabled: z.boolean(),
+    talkEmail: z.string().trim().max(255, 'Cannot Exceed 255 Characters'),
+    talkPassword: z.string().max(128, 'Cannot Exceed 128 Characters'),
+    /**
+     * UI-only: the Talk email already stored (`''` when the employee has no Talk
+     * login yet). With a login, the email and password are optional — an empty
+     * password keeps the current one. It never reaches the API.
+     */
+    storedTalkEmail: z.string(),
+
     /** Leaving is recorded here for a correction; a real exit goes through step 8. */
     leavingDate: z.string(),
     leavingReason: z.string().trim().max(500, 'Cannot Exceed 500 Characters'),
   })
+
+/** The API's floor for a Talk password. */
+export const MIN_TALK_PASSWORD = 8
 
 /** Any 10 digits — what an EDIT accepts, so a number stored before the 6–9 rule still saves. */
 const LEGACY_MOBILE_RE = /^\d{10}$/
@@ -227,6 +245,28 @@ function withBasicRules<T extends z.ZodType<z.infer<typeof employeeBasicFields>>
         path: ['leavingDate'],
         message: 'Please Select the Leaving Date for This Reason',
       })
+      // Talk on and no login yet — the API creates one in this save, so it needs
+      // both halves. With a login already, both may be left blank.
+      .refine((v) => !v.isTalkEnabled || v.storedTalkEmail !== '' || v.talkEmail !== '', {
+        path: ['talkEmail'],
+        message: 'Please Enter the Talk Email',
+      })
+      .refine((v) => !v.isTalkEnabled || !v.talkEmail || EMAIL_RE.test(v.talkEmail), {
+        path: ['talkEmail'],
+        message: 'Enter a Valid Email Address',
+      })
+      .refine(
+        (v) => !v.isTalkEnabled || v.storedTalkEmail !== '' || v.talkPassword !== '',
+        { path: ['talkPassword'], message: 'Please Enter the Talk Password' },
+      )
+      .refine(
+        (v) =>
+          !v.isTalkEnabled || !v.talkPassword || v.talkPassword.length >= MIN_TALK_PASSWORD,
+        {
+          path: ['talkPassword'],
+          message: `Talk Password Must Be at Least ${MIN_TALK_PASSWORD} Characters`,
+        },
+      )
   )
 }
 
@@ -356,6 +396,10 @@ export const employeeResponseSchema = z.object({
    * geo-fence. On every list row and the detail read; `false` when absent.
    */
   is_geo_fence_enabled: z.boolean().nullish(),
+  /** Whether this employee may use Talk. */
+  is_talk_enabled: z.boolean().nullish(),
+  /** The employee's Talk login email — `null` when they have no Talk login yet. */
+  talk_email: z.string().nullish(),
 
   /**
    * KYC columns. They live on the employee table, so they ride on every read —
@@ -490,6 +534,12 @@ export interface EmployeeBasicPayload {
   is_police_verified: boolean
   is_stamp_agreement: boolean
   is_geo_fence_enabled: boolean
+  /** Create: omitted = `false`. Edit: omitted = unchanged. */
+  is_talk_enabled?: boolean
+  /** Required with Talk on when the employee has no Talk login yet. */
+  talk_email?: string
+  /** Same rule as `talk_email`; never returned. Omitted = keep the current one. */
+  talk_password?: string
   leaving_date: string | null
   leaving_reason: string | null
 }

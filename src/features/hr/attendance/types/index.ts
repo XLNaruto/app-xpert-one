@@ -99,6 +99,8 @@ export interface AttendancePunch {
   capturedImage: string
   /** The ready-made URL the API sends alongside the key, when it has one. */
   capturedImageUrl: string
+  /** Face-match score (0–100) of the captured image; `null` when not verified. */
+  matchPercentage: number | null
   latitude: string
   longitude: string
   locationAccuracy: string

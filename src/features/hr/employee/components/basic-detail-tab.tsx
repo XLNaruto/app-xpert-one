@@ -5,6 +5,7 @@ import {
   Home,
   MapPin,
   MessageSquare,
+  MessagesSquare,
   Phone,
   UserRound,
 } from 'lucide-react'
@@ -13,6 +14,7 @@ import { FormSection } from '@/components/common/form-section'
 import { DateField } from '@/components/common/date-field'
 import { Combobox } from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -24,8 +26,10 @@ import {
   MINIMUM_EMPLOYEE_AGE,
   PREFIX_OPTIONS,
   RELATION_OPTIONS,
+  TALK_HINT,
   WEIGHT_UNIT_OPTIONS,
 } from '../constants'
+import { MIN_TALK_PASSWORD } from '../schemas'
 import { useEmployeeBasicForm } from '../hooks/use-employee-basic-form'
 import { ContractDatesSync, SameAsCurrentMirror } from './basic-detail-sync'
 import { AddressBlock } from './address-block'
@@ -74,6 +78,8 @@ export function BasicDetailTab({
     photoFile,
     pickPhotoFile,
     sameAsCurrent,
+    isTalkEnabled,
+    hasTalkLogin,
     currentState,
     currentDistrict,
     permanentState,
@@ -479,6 +485,60 @@ export function BasicDetailTab({
               )}
             />
           </Field>
+
+          {/* ── Talk ──────────────────────────────────────────────────── */}
+
+          <FormSection
+            icon={MessagesSquare}
+            title="Talk"
+            description="The Employee's Talk Login — Created with This Save When Talk Is Turned On"
+          />
+
+          <Field label="Talk" hint={TALK_HINT}>
+            <Controller
+              control={control}
+              name="isTalkEnabled"
+              render={({ field }) => (
+                <div className="flex h-10 items-center">
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-label="Allow this employee to use Talk"
+                  />
+                </div>
+              )}
+            />
+          </Field>
+
+          {isTalkEnabled && (
+            <>
+              <Field
+                label="Talk Email"
+                required={!hasTalkLogin}
+                error={errors.talkEmail?.message}
+              >
+                <Input
+                  type="email"
+                  autoComplete="off"
+                  placeholder="name@company.com"
+                  {...register('talkEmail')}
+                />
+              </Field>
+
+              <Field
+                label="Talk Password"
+                required={!hasTalkLogin}
+                hint={`At least ${MIN_TALK_PASSWORD} characters.`}
+                error={errors.talkPassword?.message}
+              >
+                <PasswordInput
+                  autoComplete="new-password"
+                  placeholder={hasTalkLogin ? 'Leave Blank to Keep Current' : '••••••••'}
+                  {...register('talkPassword')}
+                />
+              </Field>
+            </>
+          )}
 
           {/* ── Leaving ─────────────────────────────────────────────────── */}
 

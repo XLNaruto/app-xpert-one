@@ -88,6 +88,9 @@ const punchSchema = z.object({
   time: z.string().nullish(),
   captured_image: z.string().nullish(),
   captured_image_url: z.string().nullish(),
+  // Face-match score (0–100) for the captured image; absent on punches taken
+  // without face verification.
+  match_percentage: z.union([z.number(), z.string()]).nullish(),
   latitude: z.string().nullish(),
   longitude: z.string().nullish(),
   location_accuracy: z.string().nullish(),

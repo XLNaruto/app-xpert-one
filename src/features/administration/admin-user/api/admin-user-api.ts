@@ -106,9 +106,9 @@ export async function fetchAdminUsers(
  * GET /user/admin-users/:id — one user, as the edit form loads it.
  *
  * It carries `role_id` (the permissions behind it are read from
- * `GET /user/roles/:id`) plus this person's own reach: `access_level`,
- * `company_ids` and `talk_access`, the last two RESOLVED TO NAMES so no chip on
- * the form needs a second call. The LIST answers only the two scalars.
+ * `GET /user/roles/:id`) plus this person's own reach: `access_level` and
+ * `company_ids`, the latter RESOLVED TO NAMES so no chip on the form needs a
+ * second call. The LIST answers only the scalar.
  */
 export async function fetchAdminUser(id: number): Promise<AdminUser> {
   try {
@@ -142,10 +142,10 @@ export async function fetchAssignableRoles(): Promise<AssignableRole[]> {
  * organization and every user on the platform (409). The server's message is
  * deliberately vague about where a clash is, so it's surfaced verbatim.
  *
- * The four reach keys are required-shaped: `COMPANY` demands a non-empty
- * `company_ids`, `talk_enabled` demands a non-empty `talk_access`, and every
- * department must belong to the company named alongside it (400). Anything
- * outside the account answers 404. The form mirrors all four.
+ * The reach keys are required-shaped: `COMPANY` demands a non-empty
+ * `company_ids` (400). Anything outside the account answers 404. The form
+ * mirrors both. Talk is not given here any more — it is a switch on the
+ * employee's Basic Details.
  */
 export async function createAdminUser(values: AdminUserFormValues): Promise<AdminUser> {
   try {

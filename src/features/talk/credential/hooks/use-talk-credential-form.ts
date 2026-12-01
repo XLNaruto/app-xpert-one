@@ -8,7 +8,11 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useMyCompanies } from '@/features/company'
 import { employeePickerOptions, useEmployeePicker } from '@/features/hr/employee'
 import { talkCredentialSchema, type TalkCredentialFormValues } from '../schemas'
-import { EMPTY_TALK_CREDENTIAL_FORM, NO_PANEL_PASSWORD_ERROR } from '../constants'
+import {
+  EMPTY_TALK_CREDENTIAL_FORM,
+  NO_PANEL_PASSWORD_ERROR,
+  TALK_SWITCHED_OFF_ERROR,
+} from '../constants'
 import { useTalkCredential } from '../api/use-talk-credentials'
 import {
   useCreateTalkCredential,
@@ -245,6 +249,16 @@ export function useTalkCredentialForm(id?: number) {
     ) {
       setPanelPasswordRequired(true)
       toast.error(message, { description: 'Enter a Password Below and Save Again.' })
+      return
+    }
+
+    // Talk is now gated by the employee's own switch (Basic Details). Creating
+    // or re-activating a credential while it's off is a 409 that names the fix;
+    // point at where that fix lives.
+    if (err instanceof ApiError && err.status === 409 && TALK_SWITCHED_OFF_ERROR.test(err.message)) {
+      toast.error(message, {
+        description: 'Open the Employee, Turn On Talk in Basic Details, and Save.',
+      })
       return
     }
 

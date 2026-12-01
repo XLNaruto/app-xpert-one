@@ -14,8 +14,8 @@ interface AdminUserRoleFieldsProps {
  * The role picker and, on an edit, the status switch.
  *
  * The role carries the permission codes — what this user may DO — and its
- * company becomes theirs. It carries no reach: which companies they can act in,
- * and where they may talk, are picked per user in Scope & Access below. So the
+ * company becomes theirs. It carries no reach: which companies they can act in
+ * are picked per user in Scope & Access below. So the
  * pick is previewed rather than left implicit: the chip says which company the
  * user will belong to before anything is saved.
  *

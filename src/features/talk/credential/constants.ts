@@ -33,6 +33,12 @@ export const TALK_CREDENTIAL_DEFAULT_SORT = {
  */
 export const NO_PANEL_PASSWORD_ERROR = /no panel password/i
 
+/**
+ * How the API words the 409 for a credential created — or set `active` — while
+ * the employee's own Talk switch (Basic Details) is off.
+ */
+export const TALK_SWITCHED_OFF_ERROR = /talk is switched off/i
+
 /** The company filter's "no filter" value — every credential of the account. */
 export const ALL_COMPANIES = ''
 

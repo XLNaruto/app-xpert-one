@@ -146,7 +146,7 @@ export function talkCredentialSchema({
         }
         seen.add(grant.companyId)
 
-        // Unlike the admin-user Talk grants, an empty row is NOT "the whole
+        // An empty row is NOT "the whole
         // company" — that's what the company list above is for. It's a row that
         // would travel as nothing at all, so it's caught rather than dropped.
         if (grant.companyId && grant.departmentIds.length === 0) {

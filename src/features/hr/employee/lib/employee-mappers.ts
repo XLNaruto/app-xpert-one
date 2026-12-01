@@ -135,6 +135,8 @@ export function toEmployee(response: EmployeeResponse): Employee {
     isPoliceVerified: response.is_police_verified ?? false,
     isStampAgreement: response.is_stamp_agreement ?? false,
     isGeoFenceEnabled: response.is_geo_fence_enabled ?? false,
+    isTalkEnabled: response.is_talk_enabled ?? false,
+    talkEmail: response.talk_email ?? null,
 
     completedSteps: toCompletedSteps(response.completed_steps),
     exit: response.exit ?? false,
@@ -160,6 +162,27 @@ export function toEmployee(response: EmployeeResponse): Employee {
     createdAt: response.created_at ?? '',
     updatedBy: response.updated_by_name ?? null,
     updatedAt: response.updated_at ?? null,
+  }
+}
+
+/**
+ * The Talk keys of step 1's body. With the switch off only the switch travels —
+ * the API ignores the email and password then, so they aren't sent. With it on,
+ * an unchanged stored email and an empty password are left out, so an edit
+ * keeps the login exactly as it was.
+ */
+function talkToPayload(
+  values: EmployeeBasicFormValues,
+): Pick<EmployeeBasicUpdatePayload, 'is_talk_enabled' | 'talk_email' | 'talk_password'> {
+  if (!values.isTalkEnabled) return { is_talk_enabled: false }
+
+  const email = values.talkEmail.trim().toLowerCase()
+  return {
+    is_talk_enabled: true,
+    ...(email && email !== values.storedTalkEmail.trim().toLowerCase()
+      ? { talk_email: email }
+      : {}),
+    ...(values.talkPassword ? { talk_password: values.talkPassword } : {}),
   }
 }
 
@@ -234,6 +257,7 @@ export function employeeBasicToPayload(
     is_police_verified: values.isPoliceVerified,
     is_stamp_agreement: values.isStampAgreement,
     is_geo_fence_enabled: values.isGeoFenceEnabled,
+    ...talkToPayload(values),
     leaving_date: toApiDate(values.leavingDate),
     leaving_reason: orNull(values.leavingReason),
   }
@@ -318,6 +342,12 @@ export function employeeToBasicFormValues(
     isPoliceVerified: employee.isPoliceVerified,
     isStampAgreement: employee.isStampAgreement,
     isGeoFenceEnabled: employee.isGeoFenceEnabled,
+    isTalkEnabled: employee.isTalkEnabled,
+    // The stored email prefills the field; the password is never returned, so
+    // it opens empty — and empty means "keep the current one".
+    talkEmail: employee.talkEmail ?? '',
+    talkPassword: '',
+    storedTalkEmail: employee.talkEmail ?? '',
     leavingDate: toFormDate(service?.leavingDate),
     leavingReason: service?.leavingReason ?? '',
   }

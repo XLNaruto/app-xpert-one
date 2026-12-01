@@ -3,6 +3,7 @@ import { PERMISSIONS, type PermissionSpec } from "@/features/permissions";
 import { env } from "@/config/env";
 import {
   Banknote,
+  Bell,
   Boxes,
   Briefcase,
   Building,
@@ -113,6 +114,14 @@ export const navGroups: NavGroup[] = [
         to: "/dashboard",
         icon: LayoutDashboard,
         permission: PERMISSIONS.dashboard,
+      },
+      {
+        // The user's own inbox + notification settings — every user has one,
+        // so no permission gate, and it needs no active company.
+        label: "Notifications",
+        to: "/notifications",
+        icon: Bell,
+        companyIndependent: true,
       }],
   },
   {
@@ -486,6 +495,14 @@ export const navGroups: NavGroup[] = [
         to: "/administration/ip-address",
         icon: Network,
         permission: PERMISSIONS.ipAddresses,
+      },
+      {
+        // Department-wise site boundaries for the Supervisor App's punch check
+        // (Access → Attendance → Supervisor App → Geo-fence in the role builder).
+        label: "Geo-fence",
+        to: "/administration/geo-fence",
+        icon: MapPinned,
+        permission: `${PERMISSIONS.geoFence}:read`,
       },
       {
         // The company's behaviour switches — task submission mode today.

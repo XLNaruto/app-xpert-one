@@ -3,6 +3,7 @@ import { env } from '@/config/env'
 import { mockDelay } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 import { useCompanyStore } from '@/stores/company-store'
+import { releasePushDevice } from '@/features/notifications'
 import {
   loginRequest,
   logoutRequest,
@@ -158,6 +159,9 @@ export function useLogout() {
         await mockDelay(undefined, 150)
         return
       }
+      // Unregister this browser from push while the token is still valid —
+      // otherwise it keeps receiving the signed-out user's notifications.
+      await releasePushDevice()
       await logoutRequest()
     },
     onSettled: () => {

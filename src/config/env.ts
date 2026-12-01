@@ -45,6 +45,38 @@ const envSchema = z.object({
 
   /** Secret used to derive the key that encrypts persisted client storage. */
   VITE_APP_ENCRYPT_KEY: z.string().default('xpertone-storage-key'),
+
+  /**
+   * Origin of the realtime (Socket.IO) service — carries `notification:new` to
+   * the bell while the panel is open. Empty turns the socket off: the badge then
+   * only refreshes on load and when the tab regains focus.
+   */
+  VITE_APP_REALTIME_URL: z.string().default(''),
+  /** Socket.IO handshake path on that origin. */
+  VITE_APP_REALTIME_PATH: z
+    .string()
+    .default('/socket.io')
+    .transform((v) => v || '/socket.io'),
+
+  /**
+   * Firebase web-app config, as the single-line JSON the console gives. Empty
+   * or `{}` turns browser push off (the bell and socket still work).
+   */
+  VITE_FIREBASE_CONFIG: z
+    .string()
+    .default('')
+    .transform((v): Record<string, string> | null => {
+      try {
+        const parsed = v.trim() ? JSON.parse(v) : null
+        return parsed && typeof parsed === 'object' && Object.keys(parsed).length
+          ? (parsed as Record<string, string>)
+          : null
+      } catch {
+        return null
+      }
+    }),
+  /** Web-push VAPID key from Firebase → Cloud Messaging → Web configuration. */
+  VITE_FIREBASE_VAPID_KEY: z.string().default(''),
 })
 
 const parsed = envSchema.safeParse(import.meta.env)

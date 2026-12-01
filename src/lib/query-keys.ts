@@ -199,6 +199,21 @@ export const queryKeys = {
         : ([...queryKeys.ipAddress.all, 'list'] as const),
     mode: () => [...queryKeys.ipAddress.all, 'mode'] as const,
   },
+  /**
+   * Administration → Geo-fence. The company, the tab (`has_fence`) and the branch
+   * each pick a different result set, so all of them ride in the key; a save
+   * invalidates `all`, which refreshes the summary badges along with the rows.
+   */
+  geoFence: {
+    all: ['geo-fence'] as const,
+    departments: (
+      companyId: number | null,
+      params: PageParams,
+      filters: { branchId: number | null; hasFence: boolean | null },
+    ) => [...queryKeys.geoFence.all, 'departments', companyId ?? 0, params, filters] as const,
+    detail: (companyId: number | null, departmentId: number | null) =>
+      [...queryKeys.geoFence.all, 'detail', companyId ?? 0, departmentId ?? 0] as const,
+  },
   /** Administration → Settings — one company's switches; the company is in the key. */
   companySettings: {
     all: ['company-settings'] as const,
@@ -780,6 +795,22 @@ export const queryKeys = {
     /** One employee's month grid, keyed by the month it answers for. */
     employeeMonth: (employeeId: number, month: string) =>
       [...queryKeys.attendance.all, 'employee-month', employeeId, month] as const,
+  },
+  /**
+   * The signed-in user's notifications — `features/notifications`. User-scoped,
+   * not tenant-scoped. `list(params, filters)` is one page of the inbox (the
+   * bell reads its own small first page through the same key shape);
+   * `unreadCount` is the badge, kept separate so the socket can bump it without
+   * touching a page.
+   */
+  notifications: {
+    all: ['notifications'] as const,
+    lists: () => [...queryKeys.notifications.all, 'list'] as const,
+    list: (params: PageParams, filters: QueryParams) =>
+      [...queryKeys.notifications.all, 'list', params, filters] as const,
+    unreadCount: () => [...queryKeys.notifications.all, 'unread-count'] as const,
+    preferences: () => [...queryKeys.notifications.all, 'preferences'] as const,
+    devices: () => [...queryKeys.notifications.all, 'devices'] as const,
   },
   /**
    * Help & Support — the tickets this organization raised with the platform

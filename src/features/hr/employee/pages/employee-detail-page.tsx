@@ -487,6 +487,7 @@ export function EmployeeDetailPage({ data }: { data?: string }) {
                       value={employee.isStampAgreement}
                     />
                     <BoolChip label="Geo-fence" value={employee.isGeoFenceEnabled} />
+                    <BoolChip label="Talk" value={employee.isTalkEnabled} />
                   </div>
 
                   {service.leavingDate && (

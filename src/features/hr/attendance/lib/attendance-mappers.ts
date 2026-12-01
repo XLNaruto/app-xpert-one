@@ -87,6 +87,13 @@ export function toAttendanceGroupEmployees(
   }
 }
 
+/** A face-match score as a finite number, or `null` when none was recorded. */
+function toScore(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
 function toPunch(
   raw: NonNullable<AttendanceMonthResponse['data']['list'][number]['log']>[number],
 ): AttendancePunch {
@@ -97,6 +104,7 @@ function toPunch(
     time: raw.time ?? '',
     capturedImage: raw.captured_image ?? '',
     capturedImageUrl: raw.captured_image_url ?? '',
+    matchPercentage: toScore(raw.match_percentage),
     latitude: raw.latitude ?? '',
     longitude: raw.longitude ?? '',
     locationAccuracy: raw.location_accuracy ?? '',

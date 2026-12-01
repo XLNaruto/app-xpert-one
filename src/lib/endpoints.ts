@@ -112,12 +112,34 @@ export const endpoints = {
     DELETE: (id: number) => `/user/ip-addresses/${id}`,
     MODE: '/user/ip-addresses/mode',
   },
+  /**
+   * Administration → Geo-fence. `GET`/`PUT` on the root read and save ONE fence —
+   * a department's when `department_id` is set, the company's otherwise.
+   * `DEPARTMENTS` is the read-only, paged overview of every department's fence.
+   */
+  GEO_FENCE: {
+    ROOT: '/user/geo-fence',
+    DEPARTMENTS: '/user/geo-fence/departments',
+  },
   /** Administration → Settings — one row of switches per company. */
   COMPANY_SETTINGS: '/user/company-settings',
   /** Administration → Settings — the dated history of every booked change. */
   COMPANY_SETTING_CHANGES: {
     LIST: '/user/company-settings/changes',
     DELETE: (id: number) => `/user/company-settings/changes/${id}`,
+  },
+  /**
+   * The signed-in user's own inbox — no permission code, every user reaches
+   * only their own. `DEVICES` registers this browser for FCM web push; its
+   * DELETE takes the token in the BODY (an FCM token contains `:`).
+   */
+  NOTIFICATIONS: {
+    LIST: '/user/notifications',
+    UNREAD_COUNT: '/user/notifications/unread-count',
+    READ: (id: number) => `/user/notifications/${id}/read`,
+    READ_ALL: '/user/notifications/read-all',
+    PREFERENCES: '/user/notifications/preferences',
+    DEVICES: '/user/notifications/devices',
   },
   SUPPORT_TICKETS: {
     LIST: '/user/support/tickets',

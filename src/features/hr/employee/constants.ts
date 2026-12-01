@@ -241,6 +241,9 @@ export const PHOTO_ACCEPT = '.jpg,.jpeg,.png,.webp'
 export const GEO_FENCE_HINT =
   "When ON, this employee can mark attendance only inside the site's geo-fence."
 
+/** The line under step 1's Talk switch. */
+export const TALK_HINT = 'Whether this employee may use Talk. Off means no access at all.'
+
 /* ── Blank forms ─────────────────────────────────────────────────────────── */
 
 /**
@@ -305,6 +308,10 @@ export const EMPTY_EMPLOYEE_BASIC_FORM: EmployeeBasicFormValues = {
   isPoliceVerified: false,
   isStampAgreement: false,
   isGeoFenceEnabled: false,
+  isTalkEnabled: false,
+  talkEmail: '',
+  talkPassword: '',
+  storedTalkEmail: '',
   leavingDate: '',
   leavingReason: '',
 }

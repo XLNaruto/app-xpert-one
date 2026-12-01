@@ -48,8 +48,6 @@ export const EMPTY_ADMIN_USER_FORM: AdminUserFormValues = {
   status: 'active',
   accessLevel: 'COMPANY',
   companyIds: [],
-  talkEnabled: false,
-  talkAccess: [],
 }
 
 /** The two reaches a user can have, as the scope selector spells them. */
@@ -65,9 +63,3 @@ export const ACCESS_LEVEL_OPTIONS = [
     description: 'Every Company of the Account, Including Ones Added Later.',
   },
 ]
-
-/**
- * What an empty department selection on a Talk grant means — the whole company,
- * every department present and future, which is how the endpoint reads it too.
- */
-export const WHOLE_COMPANY_LABEL = 'Whole company'

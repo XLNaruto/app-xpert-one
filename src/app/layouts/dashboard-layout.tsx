@@ -5,6 +5,7 @@ import { CompanySelectGate, useCompanyScope } from '@/features/company'
 import { useAppConfig } from '@/features/config'
 import { usePermissions } from '@/features/permissions'
 import { useIpAccessModeGlobal } from '@/features/administration/ip-address'
+import { useNotificationCenter } from '@/features/notifications'
 import { Sidebar } from './components/sidebar'
 import { Topbar } from './components/topbar'
 
@@ -19,6 +20,9 @@ export function DashboardLayout() {
   // warms the IP screen's header, and a barred network (`RESTRICTED_IP`) is met
   // by the full-screen overlay on entering the app instead of only on that screen.
   useIpAccessModeGlobal()
+  // Keep the bell live once, globally: the realtime socket, foreground pushes,
+  // push clicks, and registering this browser for push after login.
+  useNotificationCenter()
   /* Switching the active company invalidates every record id on screen: a
      detail / create / edit page falls back to its module's list, and the key
      below re-mounts whatever screen is showing so nothing it was holding —

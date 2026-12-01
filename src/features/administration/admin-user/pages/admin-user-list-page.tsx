@@ -5,7 +5,6 @@ import {
   Building2,
   Crown,
   Mail,
-  MessageSquare,
   Plus,
   UsersRound,
 } from 'lucide-react'
@@ -151,7 +150,7 @@ export function AdminUserListPage() {
         },
       },
       {
-        // The list carries the two reach SCALARS only, so a `COMPANY` row's
+        // The list carries the reach SCALAR only, so a `COMPANY` row's
         // named companies are read by the cell from the detail endpoint.
         id: 'access_level',
         accessorKey: 'accessLevel',
@@ -159,22 +158,6 @@ export function AdminUserListPage() {
         enableSorting: false,
         meta: { className: 'whitespace-nowrap' },
         cell: ({ row }) => <AdminUserScopeCell user={row.original} />,
-      },
-      {
-        id: 'talk_enabled',
-        accessorKey: 'talkEnabled',
-        header: 'Talk',
-        enableSorting: false,
-        meta: { className: 'whitespace-nowrap' },
-        cell: ({ row }) =>
-          row.original.talkEnabled ? (
-            <Badge variant="success" className="gap-1">
-              <MessageSquare className="size-3" />
-              Enabled
-            </Badge>
-          ) : (
-            <span className="text-sm text-muted-foreground">N/A</span>
-          ),
       },
       {
         id: 'status',

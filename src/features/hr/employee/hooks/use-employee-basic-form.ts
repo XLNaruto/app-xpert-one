@@ -87,6 +87,10 @@ export function useEmployeeBasicForm({
    * doesn't re-render the whole step.
    */
   const sameAsCurrent = useWatch({ control, name: 'sameAsCurrent' })
+  /** The Talk email and password show only while Talk is on. */
+  const isTalkEnabled = useWatch({ control, name: 'isTalkEnabled' })
+  /** With a stored login the two fields are optional — blank keeps what's there. */
+  const hasTalkLogin = useWatch({ control, name: 'storedTalkEmail' }) !== ''
 
   /* ── Dropdowns ─────────────────────────────────────────────────────────── */
 
@@ -170,6 +174,23 @@ export function useEmployeeBasicForm({
     }
   }
 
+  /**
+   * The Talk errors name their field only in the message — a taken email (409),
+   * a missing email or password (400) — so they're matched on it and shown
+   * under the field as well as in the toast.
+   */
+  const showTalkError = (error: Error) => {
+    const message = error.message
+    if (/talk email and password/i.test(message)) {
+      form.setError('talkEmail', { message }, { shouldFocus: true })
+      form.setError('talkPassword', { message })
+    } else if (/talk password/i.test(message)) {
+      form.setError('talkPassword', { message }, { shouldFocus: true })
+    } else if (/talk email|already has a talk login/i.test(message)) {
+      form.setError('talkEmail', { message }, { shouldFocus: true })
+    }
+  }
+
   const submit = handleSubmit(async (values) => {
     // The photo is uploaded as part of the save, not when it was picked. It has
     // to land first: the record stores the key the presigned PUT answers.
@@ -196,6 +217,7 @@ export function useEmployeeBasicForm({
         },
         onError: (error) => {
           showMobileConflict(error)
+          showTalkError(error)
           toast.error(getApiErrorMessage(error, "Couldn't save."))
         },
       })
@@ -211,6 +233,7 @@ export function useEmployeeBasicForm({
       },
       onError: (error) => {
         showMobileConflict(error)
+        showTalkError(error)
         toast.error(getApiErrorMessage(error, "Couldn't create the employee."))
       },
     })
@@ -228,6 +251,8 @@ export function useEmployeeBasicForm({
     photoFile,
     pickPhotoFile,
     sameAsCurrent,
+    isTalkEnabled,
+    hasTalkLogin,
     currentState,
     currentDistrict,
     permanentState,

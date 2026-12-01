@@ -21,7 +21,6 @@ import { MIN_ADMIN_USER_PASSWORD } from '../schemas'
 import { useAdminUserForm } from '../hooks/use-admin-user-form'
 import { AdminUserRoleFields } from '../components/admin-user-role-fields'
 import { AdminUserScopeFields } from '../components/admin-user-scope-fields'
-import { AdminUserTalkFields } from '../components/admin-user-talk-fields'
 
 interface AdminUserCreatePageProps {
   /**
@@ -189,11 +188,10 @@ export function AdminUserCreatePage({ data }: AdminUserCreatePageProps) {
               <FormSection
                 icon={SlidersHorizontal}
                 title="Scope & Access"
-                description="Which Companies This User Reaches, and Whether They May Use Talk. This Is Theirs, Not Their Role's — Two People on One Role Can Cover Different Offices."
+                description="Which Companies This User Reaches. This Is Theirs, Not Their Role's — Two People on One Role Can Cover Different Offices."
               />
 
               <AdminUserScopeFields form={form} disabled={form.isReachLocked} />
-              <AdminUserTalkFields form={form} disabled={form.isReachLocked} />
 
               <div className="col-span-full mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5">
                 <Button

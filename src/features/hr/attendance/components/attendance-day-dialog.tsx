@@ -6,6 +6,7 @@ import {
   LogOut,
   MapPin,
   Maximize2,
+  ScanFace,
   Smartphone,
 } from 'lucide-react'
 import {
@@ -168,7 +169,12 @@ function SessionList({ punches }: { punches: AttendancePunch[] }) {
         badge: checkIn ? 'Check In' : 'Check Out',
         tone: checkIn ? 'success' : 'destructive',
         caption: time,
-        meta: punch.device,
+        meta: [
+          punch.device,
+          punch.matchPercentage !== null ? `${formatMatch(punch.matchPercentage)} Match` : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
       })
     }
     return map
@@ -337,6 +343,24 @@ function PunchRow({
               {punch.device}
             </span>
           )}
+          {punch.matchPercentage !== null && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 font-medium tabular-nums',
+                    matchTone(punch.matchPercentage),
+                  )}
+                >
+                  <ScanFace className="size-3" />
+                  {formatMatch(punch.matchPercentage)} Match
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                How Closely the Captured Face Matched the Employee's Photo
+              </TooltipContent>
+            </Tooltip>
+          )}
           {/* Raw coordinates say nothing to the person reading this — the map
               behind the link is the answer, so the hover says where it goes
               rather than reciting the numbers. */}
@@ -367,6 +391,16 @@ function PunchRow({
       </Badge>
     </div>
   )
+}
+
+/** `80.57` → `80.57%`, `92` → `92%`. */
+function formatMatch(score: number) {
+  return `${Number(score.toFixed(2))}%`
+}
+
+/** Green for a confident match; anything below 80% is flagged amber. */
+function matchTone(score: number) {
+  return score >= 80 ? 'text-success' : 'text-warning'
 }
 
 /** One of the three rollup figures. `''` means nothing on record. */
