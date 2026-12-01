@@ -119,9 +119,9 @@ export function SalaryPage() {
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-56 text-pretty font-normal">
-                  {selectedCount > 0
-                    ? `Process the ${selectedCount} selected ${selectedCount === 1 ? 'row' : 'rows'}`
-                    : 'Process Every Row on This Page'}
+                  {form.saveCount > 0
+                    ? `Process the ${form.saveCount} selected ${form.saveCount === 1 ? 'employee' : 'employees'}`
+                    : 'Select the Employees to Process'}
                 </TooltipContent>
               </Tooltip>
             )}

@@ -363,7 +363,7 @@ export function useSalaryForm() {
    *
    * On **Processed** nothing is ticked: those months are already computed and
    * stored, and re-sending an untouched one would revise a salary nobody asked
-   * to change. There the save still falls back to the rows typed into.
+   * to change. Typing into a row ticks it (see below), so an edit is still saved.
    *
    * A paid row is never included — the API refuses both a re-save and a discard.
    */
@@ -432,6 +432,27 @@ export function useSalaryForm() {
 
   /* ── Selection ─────────────────────────────────────────────────────────── */
 
+  /**
+   * Typing into a row ticks it. Save sends exactly the ticked rows, so an edit
+   * must show up as a tick — otherwise the count on Save and the checkboxes
+   * would disagree. Runs only when the set of edited rows changes, so un-ticking
+   * an edited row afterwards is respected.
+   */
+  const dirtyKey = [...dirtyRowsRef.current].sort((a, b) => a - b).join(',')
+  useEffect(() => {
+    if (!dirtyKey) return
+    setSelected((previous) => {
+      let next: Set<number> | null = null
+      for (const index of dirtyKey.split(',').map(Number)) {
+        const row = rows[index]
+        if (!row || row.isPaid || previous.has(row.employeeServiceId)) continue
+        next ??= new Set(previous)
+        next.add(row.employeeServiceId)
+      }
+      return next ?? previous
+    })
+  }, [dirtyKey, rows])
+
   const toggleRow = useCallback((employeeServiceId: number) => {
     setSelected((previous) => {
       const next = new Set(previous)
@@ -463,36 +484,21 @@ export function useSalaryForm() {
   /**
    * The rows a save would send.
    *
-   * A selection is taken literally. With nothing selected it depends which side of
-   * the register is open:
+   * Exactly the ticked rows — on both tabs. What the checkboxes show is what
+   * Save sends, and the count on the button is the number ticked; nothing ticked
+   * means nothing to save. To Process arrives with every runnable row ticked and
+   * an edited row ticks itself, so the one-click "run everyone" case still holds.
    *
-   * - **To Process** — every row on the page. Running a month means running
-   *   everyone on it, so that's the one-click case and picking rows out is the
-   *   exception.
-   * - **Processed** — only the rows typed into. These months have already been
-   *   computed and stored; re-sending an untouched one would revise a salary
-   *   nobody asked to change, and on this tab that's the likelier misclick.
-   *
-   * A paid row is excluded either way — the API refuses it, so including it would
-   * come back as a batch of `skipped` and read as a failure.
-   *
-   * Not memoised: on the processed side it depends on `dirtyRows`, which
-   * react-hook-form rebuilds in place every render, so a memo would be pinned to
-   * the empty set read straight after `reset()`. It's a walk over at most 200 rows.
+   * A paid row is excluded — the API refuses it, so including it would come back
+   * as a batch of `skipped` and read as a failure.
    */
   const computeSaveTargets = useCallback(() => {
     const targets: number[] = []
     rows.forEach((row, index) => {
-      if (row.isPaid) return
-      if (selected.size > 0) {
-        if (selected.has(row.employeeServiceId)) targets.push(index)
-        return
-      }
-      if (status === 'complete' && !dirtyRowsRef.current.has(index)) return
-      targets.push(index)
+      if (!row.isPaid && selected.has(row.employeeServiceId)) targets.push(index)
     })
     return targets
-  }, [rows, selected, status])
+  }, [rows, selected])
 
   const [saveConfirmOpen, setSaveConfirmOpen] = useState(false)
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
