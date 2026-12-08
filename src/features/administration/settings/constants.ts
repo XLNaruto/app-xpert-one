@@ -1,7 +1,12 @@
 import type { ComboboxOption } from '@/components/ui/combobox'
 import type { TaskSubmissionMode } from '@/features/office-task/common'
 import type { BadgeProps } from '@/components/ui/badge'
-import type { SettingChangeStatus, SettingKey } from './schemas'
+import type {
+  RetentionSource,
+  RetentionUnit,
+  SettingChangeStatus,
+  SettingKey,
+} from './schemas'
 
 /** What each setting key is called on screen. */
 export const SETTING_KEY_LABELS: Record<SettingKey, string> = {
@@ -57,3 +62,39 @@ export const SETTING_CHANGES_MAX_LIMIT = 200
  * picker's floor shouldn't go stale on an idle tab.
  */
 export const COMPANY_SETTINGS_REFRESH_MS = 60_000
+
+/* ── Attendance Image Retention ─────────────────────────────────────────── */
+
+/** The unit dropdown, in the order a person thinks of them. */
+export const RETENTION_UNIT_OPTIONS: { label: string; value: RetentionUnit }[] = [
+  { label: 'Weeks', value: 'WEEK' },
+  { label: 'Months', value: 'MONTH' },
+  { label: 'Years', value: 'YEAR' },
+]
+
+/** Singular / plural wording for a period — `1 month`, `6 months`. */
+export const RETENTION_UNIT_WORDS: Record<RetentionUnit, [string, string]> = {
+  WEEK: ['week', 'weeks'],
+  MONTH: ['month', 'months'],
+  YEAR: ['year', 'years'],
+}
+
+/**
+ * Rough days per unit — only for telling whether a new period is SHORTER than
+ * the current one (the confirm-before-saving check), never for display.
+ */
+export const RETENTION_UNIT_DAYS: Record<RetentionUnit, number> = {
+  WEEK: 7,
+  MONTH: 30,
+  YEAR: 365,
+}
+
+/** Where a company's period came from, as a badge. */
+export const RETENTION_SOURCE_META: Record<
+  RetentionSource,
+  { label: string; variant: BadgeProps['variant'] }
+> = {
+  COMPANY: { label: 'Custom', variant: 'default' },
+  ACCOUNT: { label: 'Account Default', variant: 'secondary' },
+  PLATFORM: { label: 'Platform Default', variant: 'outline' },
+}

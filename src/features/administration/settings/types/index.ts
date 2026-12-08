@@ -1,5 +1,10 @@
 import type { TaskSubmissionMode } from '@/features/office-task/common'
-import type { SettingChangeStatus, SettingKey } from '../schemas'
+import type {
+  RetentionSource,
+  RetentionUnit,
+  SettingChangeStatus,
+  SettingKey,
+} from '../schemas'
 
 /** One booked change to a setting. Timestamps stay ISO-8601 UTC. */
 export interface SettingChange {
@@ -33,4 +38,34 @@ export interface CompanySettings {
 export interface SettingChangeFilters {
   settingKey?: SettingKey
   status?: SettingChangeStatus
+}
+
+/** A retention period — `6 MONTH`. */
+export interface RetentionPeriod {
+  amount: number
+  unit: RetentionUnit
+}
+
+/** One company's row on the Image Retention tab. */
+export interface CompanyImageRetention {
+  companyId: number
+  companyName: string
+  /** The company's own value; `null` when it follows the account. */
+  override: RetentionPeriod | null
+  /** What applies to this company now. */
+  effective: RetentionPeriod
+  source: RetentionSource
+  /** `yyyy-MM-dd` (IST) — images from this date on are kept today. */
+  keepFromDate: string
+}
+
+/** The whole Image Retention tab, as GET (and the account PUT) answer it. */
+export interface AttendanceImageRetention {
+  platformDefault: RetentionPeriod
+  /** The owner's choice; `null` when the platform default applies. */
+  accountDefault: RetentionPeriod | null
+  /** What applies at account level — never `null`. */
+  accountEffective: RetentionPeriod
+  canUpdateAccountDefault: boolean
+  companies: CompanyImageRetention[]
 }

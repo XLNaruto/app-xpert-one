@@ -129,6 +129,14 @@ export const endpoints = {
     DELETE: (id: number) => `/user/company-settings/changes/${id}`,
   },
   /**
+   * Administration → Settings → Image Retention — how long punch selfies are
+   * kept. GET / PUT answer the whole screen; a company PUT answers its one row.
+   */
+  ATTENDANCE_IMAGE_RETENTION: {
+    ROOT: '/user/attendance-image-retention',
+    COMPANY: (companyId: number) => `/user/attendance-image-retention/companies/${companyId}`,
+  },
+  /**
    * The signed-in user's own inbox — no permission code, every user reaches
    * only their own. `DEVICES` registers this browser for FCM web push; its
    * DELETE takes the token in the BODY (an FCM token contains `:`).
@@ -346,6 +354,18 @@ export const endpoints = {
     GET: (id: number) => `/user/documents/${id}`,
     PATCH: (id: number) => `/user/documents/${id}`,
     DELETE: (id: number) => `/user/documents/${id}`,
+  },
+  /**
+   * Employee Permissions — which employee-app screens each employee keeps. The
+   * subscription grants every employee the whole employee-app catalog; this
+   * screen only takes codes AWAY. Reads need `employees:read`, the save
+   * `employees:update`. `PUT` replaces the listed employees' removals outright.
+   */
+  EMPLOYEE_PERMISSIONS: {
+    CATALOG: '/user/employee-permissions/catalog',
+    DESIGNATIONS: '/user/employee-permissions/designations',
+    EMPLOYEES: '/user/employee-permissions/employees',
+    PUT: '/user/employee-permissions',
   },
   EMPLOYEES: {
     LIST: '/user/employees',

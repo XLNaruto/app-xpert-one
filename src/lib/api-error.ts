@@ -163,12 +163,38 @@ function getValidationMessage(data: ApiErrorBody | undefined): string | undefine
   return hidden > 0 ? `${shown.join('\n')}\n(+${hidden} more)` : shown.join('\n')
 }
 
+/**
+ * A request that never got an answer — timed out, dropped, or sent while
+ * offline — carries axios's own developer wording ("timeout of 20000ms
+ * exceeded", "Network Error"). Translate those into something a user can act on.
+ * Returns `undefined` when the server did answer, so its own message wins.
+ */
+function getTransportErrorMessage(error: AxiosError): string | undefined {
+  if (error.response) return undefined
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'You appear to be offline. Check your internet connection and try again.'
+  }
+  if (
+    error.code === AxiosError.ECONNABORTED ||
+    error.code === AxiosError.ETIMEDOUT ||
+    /timeout/i.test(error.message)
+  ) {
+    return 'The server is taking too long to respond. Please try again in a moment.'
+  }
+  if (error.code === AxiosError.ERR_NETWORK) {
+    return 'Unable to reach the server. Check your connection and try again.'
+  }
+  return undefined
+}
+
 /** Pull a human-readable message out of any thrown error (Axios or otherwise). */
 export function getApiErrorMessage(
   error: unknown,
   fallback = 'Something went wrong. Please try again.',
 ): string {
   if (error instanceof AxiosError) {
+    const transport = getTransportErrorMessage(error)
+    if (transport) return transport
     const data = error.response?.data as ApiErrorBody | undefined
     return (
       getValidationMessage(data) || data?.message || data?.error || error.message || fallback

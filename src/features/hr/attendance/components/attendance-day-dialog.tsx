@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   ChevronDown,
   Clock,
+  ImageOff,
   LogIn,
   LogOut,
   MapPin,
@@ -322,14 +323,20 @@ function PunchRow({
           </span>
         </button>
       ) : (
-        <span
-          className={cn(
-            'flex size-10 shrink-0 items-center justify-center rounded-md',
-            checkIn ? 'bg-success/12 text-success' : 'bg-destructive/12 text-destructive',
-          )}
-        >
-          {checkIn ? <LogIn className="size-4" /> : <LogOut className="size-4" />}
-        </span>
+        /* Every punch takes a selfie, so a missing one was deleted by the
+           company's image retention period — the punch itself is untouched. */
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              role="img"
+              aria-label="Image removed (retention period)"
+              className="flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed bg-muted text-muted-foreground"
+            >
+              <ImageOff className="size-4" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>Image Removed (Retention Period)</TooltipContent>
+        </Tooltip>
       )}
 
       <div className="min-w-0 flex-1">

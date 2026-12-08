@@ -234,6 +234,13 @@ export const queryKeys = {
       ] as const,
   },
   /**
+   * Administration → Settings → Image Retention — one read for the whole tab
+   * (account default + every reachable company), so one key.
+   */
+  attendanceImageRetention: {
+    all: ['attendance-image-retention'] as const,
+  },
+  /**
    * The signed-in user's own companies (tenants) + active selection —
    * `features/company`. Kept separate from the `company` master list below so a
    * tenant switch can invalidate everything *except* this key.
@@ -554,6 +561,23 @@ export const queryKeys = {
       params
         ? ([...queryKeys.assetVariant.ofAsset(assetId), 'movements', id, params] as const)
         : ([...queryKeys.assetVariant.ofAsset(assetId), 'movements', id] as const),
+  },
+  /**
+   * Employee Permissions — the employee-app catalog (one per account, changes
+   * only with the plan), the designations held in a department, and the
+   * employee picker with each person's current set.
+   */
+  employeePermission: {
+    all: ['employee-permission'] as const,
+    catalog: () => [...queryKeys.employeePermission.all, 'catalog'] as const,
+    designations: (companyId: number, departmentId: number | null) =>
+      [...queryKeys.employeePermission.all, 'designations', companyId, departmentId ?? 0] as const,
+    employeesAll: () => [...queryKeys.employeePermission.all, 'employees'] as const,
+    employees: (filters: QueryParams, params: PageParams) =>
+      [...queryKeys.employeePermission.all, 'employees', filters, params] as const,
+    /** Every employee matching the filters — the "Select all matching" read. */
+    employeesMatching: (filters: QueryParams) =>
+      [...queryKeys.employeePermission.all, 'employees', 'matching', filters] as const,
   },
   /**
    * The employee and its nine steps. Every step is its own sub-resource keyed by

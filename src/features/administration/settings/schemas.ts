@@ -87,3 +87,86 @@ export interface CompanySettingsPayload {
   sop_task_submission?: CompanySettingsFormValues['sopTaskSubmission']
   project_task_submission?: CompanySettingsFormValues['projectTaskSubmission']
 }
+
+/* ── Attendance Image Retention ─────────────────────────────────────────── */
+
+/** How a retention period is counted. Each unit has its own maximum amount. */
+export const retentionUnitSchema = z.enum(['WEEK', 'MONTH', 'YEAR'])
+
+export type RetentionUnit = z.infer<typeof retentionUnitSchema>
+
+/** Which level a company's effective period came from. */
+export const retentionSourceSchema = z.enum(['COMPANY', 'ACCOUNT', 'PLATFORM'])
+
+export type RetentionSource = z.infer<typeof retentionSourceSchema>
+
+const retentionPeriodSchema = z.object({
+  retention_amount: z.number(),
+  retention_unit: retentionUnitSchema,
+})
+
+export type RetentionPeriodResponse = z.infer<typeof retentionPeriodSchema>
+
+/** One company row — PUT …/companies/:id answers exactly this. */
+export const companyImageRetentionSchema = z.object({
+  company_id: z.number(),
+  company_name: z.string(),
+  override: retentionPeriodSchema.nullable(),
+  effective: retentionPeriodSchema,
+  source: retentionSourceSchema,
+  keep_from_date: z.string(),
+})
+
+export type CompanyImageRetentionResponse = z.infer<typeof companyImageRetentionSchema>
+
+/** GET / PUT /user/attendance-image-retention — both answer the whole screen. */
+export const attendanceImageRetentionSchema = z.object({
+  platform_default: retentionPeriodSchema,
+  account_default: retentionPeriodSchema.nullable(),
+  account_effective: retentionPeriodSchema,
+  can_update_account_default: z.boolean(),
+  companies: z.array(companyImageRetentionSchema).default([]),
+})
+
+export type AttendanceImageRetentionResponse = z.infer<typeof attendanceImageRetentionSchema>
+
+/**
+ * A retention editor — the account default's or one company's. `useDefault`
+ * clears the level (both fields travel as `null`); otherwise `amount` must be
+ * a whole number within the unit's range (see `RETENTION_UNIT_MAX`).
+ */
+export const retentionFormSchema = z
+  .object({
+    useDefault: z.boolean(),
+    amount: z.string(),
+    unit: retentionUnitSchema,
+  })
+  .superRefine((values, ctx) => {
+    if (values.useDefault) return
+    const max = RETENTION_UNIT_MAX[values.unit]
+    const amount = Number(values.amount)
+    if (!values.amount.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Enter the Retention Period' })
+    } else if (!Number.isInteger(amount) || amount < 1 || amount > max) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['amount'],
+        message: `Enter a Whole Number from 1 to ${max}`,
+      })
+    }
+  })
+
+export type RetentionFormValues = z.infer<typeof retentionFormSchema>
+
+/** The PUT body — both set, or both `null` to fall back to the level below. */
+export interface RetentionPayload {
+  retention_amount: number | null
+  retention_unit: RetentionUnit | null
+}
+
+/** The largest `retention_amount` each unit accepts. */
+export const RETENTION_UNIT_MAX: Record<RetentionUnit, number> = {
+  WEEK: 520,
+  MONTH: 120,
+  YEAR: 10,
+}

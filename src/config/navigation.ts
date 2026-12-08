@@ -40,6 +40,7 @@ import {
   ReceiptIndianRupee,
   Settings2,
   ShieldCheck,
+  Smartphone,
   SlidersHorizontal,
   UserRoundCog,
   UsersRound,
@@ -132,6 +133,15 @@ export const navGroups: NavGroup[] = [
         to: "/hr/employee",
         icon: UserRoundCog,
         permission: PERMISSIONS.employees,
+      },
+      {
+        // Which employee-app screens each employee keeps. Opens on
+        // `employees:read` (the route asks for the same code); Save needs
+        // `employees:update`.
+        label: "Employee Permissions",
+        to: "/hr/employee-permission",
+        icon: Smartphone,
+        permission: `${PERMISSIONS.employees}:read`,
       },
       {
         /*

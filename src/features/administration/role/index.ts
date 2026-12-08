@@ -15,3 +15,26 @@ export { ROLE_SORT, ROLE_DEFAULT_SORT } from './constants'
 export { useRoleSelect } from './hooks/use-role-select'
 
 export type { Role, RoleListRow } from './types'
+
+/**
+ * The checkbox-tree engine and its row, shared with Employee Permissions — the
+ * employee-app catalog is the same tree shape with the same `requires` closure,
+ * so it ticks through exactly the same code.
+ */
+export { PermissionNodeRow } from './components/permission-node-row'
+export {
+  buildPermissionIndex,
+  countSelectedIn,
+  deselectCodes,
+  describeCodes,
+  lockedCodes,
+  missingRequirements,
+  nodeState,
+  orderCodes,
+  selectCodes,
+  toggleCode,
+  toggleNode,
+  EMPTY_PERMISSION_INDEX,
+  type NodeState,
+  type PermissionIndex,
+} from './lib/permission-tree'

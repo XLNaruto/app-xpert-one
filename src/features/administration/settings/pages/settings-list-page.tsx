@@ -1,7 +1,20 @@
 import { useMemo, useState } from 'react'
 import { Controller } from 'react-hook-form'
 import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowRight, CalendarClock, ClipboardCheck, FolderKanban, History, Info, ListFilter } from 'lucide-react'
+import {
+  ArrowRight,
+  Building2,
+  CalendarClock,
+  ClipboardCheck,
+  FolderKanban,
+  History,
+  ImageOff,
+  Info,
+  ListFilter,
+  Pencil,
+  RotateCcw,
+  ShieldCheck,
+} from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
 import { FormSection } from '@/components/common/form-section'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -16,6 +29,7 @@ import { DataTable } from '@/components/data-table'
 import { Forbidden } from '@/features/error'
 import { CompanyRequired, ScopedDataError } from '@/features/company'
 import {
+  RETENTION_SOURCE_META,
   SETTING_CHANGE_STATUS_FILTERS,
   SETTING_CHANGE_STATUS_META,
   SETTING_KEY_FILTERS,
@@ -24,14 +38,18 @@ import {
 import { useCompanySettingsForm } from '../hooks/use-company-settings-form'
 import { useSettingChangeHistory } from '../hooks/use-setting-change-history'
 import { useSettingChangeWithdraw } from '../hooks/use-setting-change-withdraw'
+import { useImageRetention } from '../hooks/use-image-retention'
 import { SubmissionModePicker } from '../components/submission-mode-picker'
 import { ScheduledChangeNotice } from '../components/scheduled-change-notice'
 import { EffectiveFromField } from '../components/effective-from-field'
+import { RetentionPeriodFields } from '../components/retention-period-fields'
+import { CompanyRetentionDialog } from '../components/company-retention-dialog'
 import { submissionModeLabel } from '../lib/company-settings-mappers'
 import { formatIst } from '../lib/ist'
-import type { SettingChange, SettingChangeHistoryItem } from '../types'
+import { formatKeepFromDate, formatRetentionPeriod } from '../lib/image-retention'
+import type { CompanyImageRetention, SettingChange, SettingChangeHistoryItem } from '../types'
 
-type SettingsTab = 'settings' | 'history'
+type SettingsTab = 'settings' | 'history' | 'retention'
 
 /**
  * Administration → Settings — the active company's behaviour switches. Today
@@ -74,164 +92,175 @@ export function SettingsListPage() {
         actions={tab === 'settings' && saveActions}
       />
 
-      {settings.companyId === null ? (
-        <CompanyRequired what="the company's settings" />
-      ) : settings.isError ? (
-        <ScopedDataError
-          error={settings.error}
-          fallback="Couldn't load the settings."
-          what="the settings"
-        />
-      ) : (
-        <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)}>
-          <TabsList>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
-          </TabsList>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)}>
+        <TabsList>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+          <TabsTrigger value="retention">Image Retention</TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="settings">
-            <Card>
-              <CardContent className="space-y-6 pt-6">
-                {settings.canUpdate && (
+        {/* Settings + History are the ACTIVE company's; Image Retention is the
+            account's, so it opens even with no company picked. */}
+        {settings.companyId === null ? (
+          tab !== 'retention' && <CompanyRequired what="the company's settings" />
+        ) : settings.isError ? (
+          tab !== 'retention' && (
+            <ScopedDataError
+              error={settings.error}
+              fallback="Couldn't load the settings."
+              what="the settings"
+            />
+          )
+        ) : (
+          <>
+            <TabsContent value="settings">
+              <Card>
+                <CardContent className="space-y-6 pt-6">
+                  {settings.canUpdate && (
+                    <section>
+                      <FormSection
+                        icon={CalendarClock}
+                        title="When It Takes Effect"
+                        description="Nothing Changes Until This Date and Time"
+                        className="mt-0"
+                      />
+                      <div className="mt-4 max-w-xl">
+                        {settings.isLoading ? (
+                          <Skeleton className="h-9 w-full" />
+                        ) : (
+                          <EffectiveFromField
+                            control={control}
+                            earliest={settings.earliestEffectiveFrom}
+                            error={settings.effectiveError}
+                            disabled={busy}
+                          />
+                        )}
+                      </div>
+                    </section>
+                  )}
+
                   <section>
                     <FormSection
-                      icon={CalendarClock}
-                      title="When It Takes Effect"
-                      description="Nothing Changes Until This Date and Time"
-                      className="mt-0"
+                      icon={ClipboardCheck}
+                      title="SOP Task Submission"
+                      description="How Employees Hand In Their Daily SOP Tasks"
+                      // First in the card when the effective-from section is hidden.
+                      className={settings.canUpdate ? undefined : 'mt-0'}
                     />
-                    <div className="mt-4 max-w-xl">
+                    <div className="mt-4">
                       {settings.isLoading ? (
-                        <Skeleton className="h-9 w-full" />
+                        <Skeleton className="h-20 w-full" />
                       ) : (
-                        <EffectiveFromField
-                          control={control}
-                          earliest={settings.earliestEffectiveFrom}
-                          error={settings.effectiveError}
-                          disabled={busy}
-                        />
+                        <>
+                          <Controller
+                            control={control}
+                            name="sopTaskSubmission"
+                            render={({ field }) => (
+                              <SubmissionModePicker
+                                name="SOP task submission"
+                                value={field.value}
+                                onChange={field.onChange}
+                                disabled={!settings.canUpdate || busy}
+                              />
+                            )}
+                          />
+                          {scheduled.sop_task_submission && (
+                            <ScheduledChangeNotice
+                              change={scheduled.sop_task_submission}
+                              onWithdraw={
+                                settings.canUpdate
+                                  ? () => withdraw.request(scheduled.sop_task_submission!)
+                                  : undefined
+                              }
+                              disabled={busy}
+                            />
+                          )}
+                        </>
                       )}
                     </div>
                   </section>
-                )}
 
-                <section>
-                  <FormSection
-                    icon={ClipboardCheck}
-                    title="SOP Task Submission"
-                    description="How Employees Hand In Their Daily SOP Tasks"
-                    // First in the card when the effective-from section is hidden.
-                    className={settings.canUpdate ? undefined : 'mt-0'}
-                  />
-                  <div className="mt-4">
-                    {settings.isLoading ? (
-                      <Skeleton className="h-20 w-full" />
-                    ) : (
-                      <>
-                        <Controller
-                          control={control}
-                          name="sopTaskSubmission"
-                          render={({ field }) => (
-                            <SubmissionModePicker
-                              name="SOP task submission"
-                              value={field.value}
-                              onChange={field.onChange}
-                              disabled={!settings.canUpdate || busy}
+                  <section>
+                    <FormSection
+                      icon={FolderKanban}
+                      title="Project Task Submission"
+                      description="How Employees Record Progress and Hand In Project Tasks"
+                    />
+                    <div className="mt-4">
+                      {settings.isLoading ? (
+                        <Skeleton className="h-20 w-full" />
+                      ) : (
+                        <>
+                          <Controller
+                            control={control}
+                            name="projectTaskSubmission"
+                            render={({ field }) => (
+                              <SubmissionModePicker
+                                name="Project task submission"
+                                value={field.value}
+                                onChange={field.onChange}
+                                disabled={!settings.canUpdate || busy}
+                              />
+                            )}
+                          />
+                          {scheduled.project_task_submission && (
+                            <ScheduledChangeNotice
+                              change={scheduled.project_task_submission}
+                              onWithdraw={
+                                settings.canUpdate
+                                  ? () => withdraw.request(scheduled.project_task_submission!)
+                                  : undefined
+                              }
+                              disabled={busy}
                             />
                           )}
-                        />
-                        {scheduled.sop_task_submission && (
-                          <ScheduledChangeNotice
-                            change={scheduled.sop_task_submission}
-                            onWithdraw={
-                              settings.canUpdate
-                                ? () => withdraw.request(scheduled.sop_task_submission!)
-                                : undefined
-                            }
-                            disabled={busy}
-                          />
-                        )}
-                      </>
-                    )}
+                        </>
+                      )}
+                    </div>
+                  </section>
+
+                  <div className="rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5">
+                    <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                      <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                      <span>
+                        <strong className="font-medium text-foreground">
+                          Changes are scheduled, not applied right away.
+                        </strong>{' '}
+                        A change takes effect at the date and time you pick — at least 7 days
+                        ahead, counting today. At that moment, switching to direct submission
+                        stops every running clock, and the time worked up to then is kept.
+                        After that, Start is refused and employees submit their tasks directly.
+                        Proof, note and approval rules stay as they are.
+                      </span>
+                    </p>
                   </div>
-                </section>
 
-                <section>
-                  <FormSection
-                    icon={FolderKanban}
-                    title="Project Task Submission"
-                    description="How Employees Record Progress and Hand In Project Tasks"
-                  />
-                  <div className="mt-4">
-                    {settings.isLoading ? (
-                      <Skeleton className="h-20 w-full" />
-                    ) : (
-                      <>
-                        <Controller
-                          control={control}
-                          name="projectTaskSubmission"
-                          render={({ field }) => (
-                            <SubmissionModePicker
-                              name="Project task submission"
-                              value={field.value}
-                              onChange={field.onChange}
-                              disabled={!settings.canUpdate || busy}
-                            />
-                          )}
-                        />
-                        {scheduled.project_task_submission && (
-                          <ScheduledChangeNotice
-                            change={scheduled.project_task_submission}
-                            onWithdraw={
-                              settings.canUpdate
-                                ? () => withdraw.request(scheduled.project_task_submission!)
-                                : undefined
-                            }
-                            disabled={busy}
-                          />
-                        )}
-                      </>
-                    )}
-                  </div>
-                </section>
+                  {!settings.canUpdate && (
+                    <p className="text-xs text-muted-foreground">
+                      You can view these settings but not change them.
+                    </p>
+                  )}
 
-                <div className="rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5">
-                  <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                    <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                    <span>
-                      <strong className="font-medium text-foreground">
-                        Changes are scheduled, not applied right away.
-                      </strong>{' '}
-                      A change takes effect at the date and time you pick — at least 7 days
-                      ahead, counting today. At that moment, switching to direct submission
-                      stops every running clock, and the time worked up to then is kept.
-                      After that, Start is refused and employees submit their tasks directly.
-                      Proof, note and approval rules stay as they are.
-                    </span>
-                  </p>
-                </div>
+                  {saveActions && (
+                    <div className="flex justify-end border-t border-border pt-4">{saveActions}</div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-                {!settings.canUpdate && (
-                  <p className="text-xs text-muted-foreground">
-                    You can view these settings but not change them.
-                  </p>
-                )}
+            <TabsContent value="history">
+              <SettingsHistoryTab
+                onWithdraw={settings.canUpdate ? withdraw.request : undefined}
+                withdrawing={withdraw.isWithdrawing}
+              />
+            </TabsContent>
+          </>
+        )}
 
-                {saveActions && (
-                  <div className="flex justify-end border-t border-border pt-4">{saveActions}</div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="history">
-            <SettingsHistoryTab
-              onWithdraw={settings.canUpdate ? withdraw.request : undefined}
-              withdrawing={withdraw.isWithdrawing}
-            />
-          </TabsContent>
-        </Tabs>
-      )}
+        <TabsContent value="retention">
+          <ImageRetentionTab />
+        </TabsContent>
+      </Tabs>
 
       <ConfirmDialog
         open={withdraw.pending !== null}
@@ -437,5 +466,251 @@ function SettingsHistoryTab({
         )
       }
     />
+  )
+}
+
+/**
+ * The Image Retention tab — how long each punch selfie is kept before the
+ * nightly 02:30 IST job deletes it. The account default sits on top; the
+ * companies table shows what applies to each and where it came from.
+ */
+function ImageRetentionTab() {
+  const retention = useImageRetention()
+  const { data, account, company, confirm, canUpdate } = retention
+  const busy = account.isSaving || company.isSaving
+
+  const columns = useMemo<ColumnDef<CompanyImageRetention>[]>(
+    () => [
+      {
+        id: 'serial',
+        header: 'Sr No.',
+        enableSorting: false,
+        meta: { className: 'w-px whitespace-nowrap text-center text-muted-foreground' },
+        cell: ({ row }) => (
+          <span className="text-sm text-muted-foreground">{row.index + 1}</span>
+        ),
+      },
+      ...(canUpdate
+        ? ([
+            {
+              id: 'actions',
+              header: () => <span className="text-xs font-medium uppercase">Actions</span>,
+              enableSorting: false,
+              meta: { className: 'w-px whitespace-nowrap' },
+              cell: ({ row }) =>
+                row.original.override ? (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => company.open(row.original)}
+                    >
+                      <Pencil className="size-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => company.reset(row.original)}
+                    >
+                      <RotateCcw className="size-3.5" />
+                      Reset to Account Default
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => company.open(row.original)}
+                  >
+                    Set Custom
+                  </Button>
+                ),
+            },
+          ] satisfies ColumnDef<CompanyImageRetention>[])
+        : []),
+      {
+        id: 'company_name',
+        header: 'Company',
+        enableSorting: false,
+        meta: { className: 'whitespace-nowrap' },
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">{row.original.companyName}</span>
+        ),
+      },
+      {
+        id: 'effective',
+        header: 'Retention',
+        enableSorting: false,
+        meta: { className: 'whitespace-nowrap' },
+        cell: ({ row }) => formatRetentionPeriod(row.original.effective),
+      },
+      {
+        id: 'source',
+        header: 'Source',
+        enableSorting: false,
+        meta: { className: 'whitespace-nowrap' },
+        cell: ({ row }) => {
+          const meta = RETENTION_SOURCE_META[row.original.source]
+          return <Badge variant={meta.variant}>{meta.label}</Badge>
+        },
+      },
+      {
+        id: 'keep_from_date',
+        header: 'Images Kept From',
+        enableSorting: false,
+        meta: { className: 'whitespace-nowrap' },
+        cell: ({ row }) => formatKeepFromDate(row.original.keepFromDate),
+      },
+    ],
+    [canUpdate, busy, company],
+  )
+
+  if (retention.isForbidden) return <Forbidden description={retention.forbiddenMessage} />
+  if (retention.isError) {
+    return (
+      <ScopedDataError
+        error={retention.error}
+        fallback="Couldn't load the image retention settings."
+        what="the image retention settings"
+      />
+    )
+  }
+
+  const accountError = account.form.formState.errors.amount?.message
+  const platformText = data ? formatRetentionPeriod(data.platformDefault) : ''
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardContent className="space-y-5 pt-6">
+          <FormSection
+            icon={ShieldCheck}
+            title="Account Default"
+            description="Applies to Every Company Without a Custom Period"
+            className="mt-0"
+          />
+
+          {retention.isLoading || !data ? (
+            <Skeleton className="h-28 w-full" />
+          ) : (
+            <>
+              <p className="text-sm">
+                <span className="text-muted-foreground">Current: </span>
+                <strong className="font-medium text-foreground">
+                  {formatRetentionPeriod(data.accountEffective)}
+                </strong>
+                {data.accountDefault === null && (
+                  <span className="text-muted-foreground"> (platform default)</span>
+                )}
+              </p>
+
+              <div className="max-w-md">
+                <RetentionPeriodFields
+                  control={account.form.control}
+                  error={accountError}
+                  disabled={!account.canEdit || busy}
+                  defaultLabel={`Use the Platform Default (${platformText})`}
+                />
+              </div>
+
+              {!account.canEdit && (
+                <p className="text-xs text-muted-foreground">
+                  {canUpdate
+                    ? "The account default covers companies you can't reach, so only someone with access to every company can change it."
+                    : 'You can view these settings but not change them.'}
+                </p>
+              )}
+
+              {account.canEdit && (
+                <div className="flex justify-end gap-2 border-t border-border pt-4">
+                  {account.isDirty && (
+                    <Button variant="outline" onClick={account.discard} disabled={busy}>
+                      Discard Changes
+                    </Button>
+                  )}
+                  <Button onClick={account.submit} disabled={!account.isDirty || busy}>
+                    {account.isSaving ? 'Saving…' : 'Save'}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5">
+        <p className="flex items-start gap-2 text-xs text-muted-foreground">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
+          <span>
+            <strong className="font-medium text-foreground">
+              Selfies older than this period are deleted automatically every night at 2:30 AM.
+            </strong>{' '}
+            Attendance records are not affected — only the image is removed. Shortening a
+            period can't be undone: older images go that same night.
+            {platformText && ` With nothing chosen, the platform default of ${platformText} applies.`}
+          </span>
+        </p>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={data?.companies ?? []}
+        isLoading={retention.isLoading}
+        itemName="companies"
+        hidePagination
+        toolbar={
+          <FormSection
+            icon={Building2}
+            title="Companies"
+            description="A Custom Period Replaces the Account Default for That Company Only"
+            className="mt-0 w-full"
+          />
+        }
+        emptyState={
+          <EmptyState
+            icon={ImageOff}
+            title="No Companies"
+            description="Companies You Can Access Are Listed Here."
+          />
+        }
+      />
+
+      <CompanyRetentionDialog
+        company={company.editing}
+        form={company.form}
+        onClose={company.close}
+        onSubmit={company.submit}
+        saving={company.isSaving}
+      />
+
+      <ConfirmDialog
+        open={confirm.pending !== null}
+        onOpenChange={(open) => !open && confirm.cancel()}
+        variant={confirm.pending?.destructive ? 'destructive' : 'default'}
+        icon={confirm.pending?.destructive ? ImageOff : RotateCcw}
+        title={confirm.pending?.title ?? ''}
+        description={confirm.pending?.description}
+        confirmLabel={confirm.pending?.confirmLabel}
+        cancelLabel="Cancel"
+        loading={confirm.isRunning}
+        keepOpenOnConfirm
+        onConfirm={confirm.run}
+      >
+        {!!confirm.pending?.affected.length && (
+          <div className="mt-3 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+            <p className="font-medium text-foreground">Also applies to:</p>
+            <ul className="mt-1 max-h-32 list-disc space-y-0.5 overflow-y-auto pl-4 text-muted-foreground">
+              {confirm.pending.affected.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </ConfirmDialog>
+    </div>
   )
 }
